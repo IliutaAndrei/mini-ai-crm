@@ -33,6 +33,7 @@ Feature: Lead management
     Given a lead exists with email "ana@acme.com"
     When a sales rep creates a lead with name "Ana P." and email "ANA@Acme.com"
     Then the lead is rejected as a duplicate
+    And there is exactly 1 lead with email "ana@acme.com"
 
   Scenario: View a lead
     Given a lead exists with email "ana@acme.com"
@@ -42,6 +43,12 @@ Feature: Lead management
   Scenario: View a lead that does not exist
     When a sales rep views a lead that does not exist
     Then the lead is not found
+
+  Scenario: List all leads
+    Given a lead exists with email "a@acme.com" and status "NEW"
+    And a lead exists with email "b@acme.com" and status "QUALIFIED"
+    When a sales rep lists all leads
+    Then they see the leads with emails "a@acme.com" and "b@acme.com"
 
   Scenario: List leads filtered by status
     Given a lead exists with email "new@acme.com" and status "NEW"
@@ -75,3 +82,9 @@ Feature: Lead management
       | QUALIFIED    | CONTACTED    |
       | QUALIFIED    | DISQUALIFIED |
       | DISQUALIFIED | NEW          |
+
+  Scenario: Reject an unknown status
+    Given a lead exists with status "NEW"
+    When a sales rep changes the lead status to "FOO"
+    Then the lead is rejected because "status" is invalid
+    And the lead has status "NEW"

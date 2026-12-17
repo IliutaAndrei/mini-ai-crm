@@ -109,6 +109,11 @@ public class LeadSteps {
         response = send(get(LEADS).param("status", status), null);
     }
 
+    @When("a sales rep lists all leads")
+    public void listsAllLeads() throws Exception {
+        response = send(get(LEADS), null);
+    }
+
     @When("a sales rep changes the lead status to {string}")
     public void changesStatus(String status) throws Exception {
         response = send(patch(LEADS + "/" + currentLeadId + "/status"), Map.of("status", status));
@@ -132,13 +137,33 @@ public class LeadSteps {
     @Then("the lead is rejected because {string} is invalid")
     public void rejectedBecauseFieldInvalid(String field) throws Exception {
         assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString())
+                .as("400 body must be our Problem Details with fieldErrors, not Spring's empty default")
+                .isNotEmpty();
         Map<String, Object> fieldErrors = JsonPath.read(response.getContentAsString(), "$.fieldErrors");
         assertThat(fieldErrors).containsKey(field);
     }
 
     @Then("the lead is rejected as a duplicate")
-    public void rejectedAsDuplicate() {
+    public void rejectedAsDuplicate() throws Exception {
         assertThat(response.getStatus()).isEqualTo(409);
+        // Both a duplicate and a forbidden status change answer 409: the title tells them apart.
+        assertThat(read(response, "$.title")).isEqualTo("Duplicate lead");
+    }
+
+    @Then("there is exactly {int} lead with email {string}")
+    public void exactlyLeadsWithEmail(int count, String email) throws Exception {
+        MockHttpServletResponse all = send(get(LEADS), null);
+        assertThat(all.getStatus()).isEqualTo(200);
+        List<String> emails = JsonPath.read(all.getContentAsString(), "$[*].email");
+        assertThat(emails).filteredOn(e -> e.equalsIgnoreCase(email)).hasSize(count);
+    }
+
+    @Then("they see the leads with emails {string} and {string}")
+    public void theySeeLeads(String first, String second) throws Exception {
+        assertThat(response.getStatus()).isEqualTo(200);
+        List<String> emails = JsonPath.read(response.getContentAsString(), "$[*].email");
+        assertThat(emails).containsExactlyInAnyOrder(first, second);
     }
 
     @Then("they see the lead with email {string} and status {string}")
@@ -166,8 +191,9 @@ public class LeadSteps {
     }
 
     @Then("the status change is rejected")
-    public void statusChangeRejected() {
+    public void statusChangeRejected() throws Exception {
         assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(read(response, "$.title")).isEqualTo("Status change not allowed");
     }
 
     // ---------- helpers ----------
