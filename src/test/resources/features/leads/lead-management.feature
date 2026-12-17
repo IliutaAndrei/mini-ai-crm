@@ -1,0 +1,77 @@
+Feature: Lead management
+  As a sales rep
+  I want to record and qualify leads
+  So that I know which potential customers are worth pursuing
+
+  Background:
+    Given the CRM has no leads
+
+  Scenario: Create a valid lead
+    When a sales rep creates a lead with name "Ana Popescu", email "ana@acme.com" and company "Acme"
+    Then the lead is created
+    And the lead has status "NEW"
+
+  Scenario: Company is optional
+    When a sales rep creates a lead with name "Ana Popescu" and email "ana@acme.com"
+    Then the lead is created
+
+  Scenario: Reject a lead without a name
+    When a sales rep creates a lead with name "" and email "ana@acme.com"
+    Then the lead is rejected because "fullName" is invalid
+
+  Scenario Outline: Reject a lead with an invalid email
+    When a sales rep creates a lead with name "Ana Popescu" and email "<email>"
+    Then the lead is rejected because "email" is invalid
+
+    Examples:
+      | email         |
+      |               |
+      | not-an-email  |
+      | ana@          |
+
+  Scenario: Reject a duplicate email regardless of letter case
+    Given a lead exists with email "ana@acme.com"
+    When a sales rep creates a lead with name "Ana P." and email "ANA@Acme.com"
+    Then the lead is rejected as a duplicate
+
+  Scenario: View a lead
+    Given a lead exists with email "ana@acme.com"
+    When a sales rep views that lead
+    Then they see the lead with email "ana@acme.com" and status "NEW"
+
+  Scenario: View a lead that does not exist
+    When a sales rep views a lead that does not exist
+    Then the lead is not found
+
+  Scenario: List leads filtered by status
+    Given a lead exists with email "new@acme.com" and status "NEW"
+    And a lead exists with email "contacted@acme.com" and status "CONTACTED"
+    When a sales rep lists leads with status "CONTACTED"
+    Then they see only the lead with email "contacted@acme.com"
+
+  Scenario Outline: Allowed status change
+    Given a lead exists with status "<from>"
+    When a sales rep changes the lead status to "<to>"
+    Then the lead has status "<to>"
+
+    Examples:
+      | from      | to           |
+      | NEW       | CONTACTED    |
+      | CONTACTED | QUALIFIED    |
+      | NEW       | DISQUALIFIED |
+      | CONTACTED | DISQUALIFIED |
+
+  Scenario Outline: Forbidden status change
+    Given a lead exists with status "<from>"
+    When a sales rep changes the lead status to "<to>"
+    Then the status change is rejected
+    And the lead has status "<from>"
+
+    Examples:
+      | from         | to           |
+      | NEW          | QUALIFIED    |
+      | NEW          | NEW          |
+      | CONTACTED    | NEW          |
+      | QUALIFIED    | CONTACTED    |
+      | QUALIFIED    | DISQUALIFIED |
+      | DISQUALIFIED | NEW          |
