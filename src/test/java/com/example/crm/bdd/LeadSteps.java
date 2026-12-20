@@ -159,6 +159,18 @@ public class LeadSteps {
         assertThat(emails).filteredOn(e -> e.equalsIgnoreCase(email)).hasSize(count);
     }
 
+    /**
+     * Not "the CRM has no leads": that Given clears the table, so as a Then it would always pass.
+     * The Background starts every scenario empty, so an empty list means the rejected request saved nothing.
+     */
+    @Then("no lead is saved")
+    public void noLeadIsSaved() throws Exception {
+        MockHttpServletResponse all = send(get(LEADS), null);
+        assertThat(all.getStatus()).isEqualTo(200);
+        List<String> emails = JsonPath.read(all.getContentAsString(), "$[*].email");
+        assertThat(emails).as("a rejected request must not save a lead").isEmpty();
+    }
+
     @Then("they see the leads with emails {string} and {string}")
     public void theySeeLeads(String first, String second) throws Exception {
         assertThat(response.getStatus()).isEqualTo(200);

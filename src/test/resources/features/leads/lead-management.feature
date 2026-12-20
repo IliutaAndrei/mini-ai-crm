@@ -19,6 +19,11 @@ Feature: Lead management
     When a sales rep creates a lead with name "" and email "ana@acme.com"
     Then the lead is rejected because "fullName" is invalid
 
+  Scenario: Reject a lead whose name is only spaces
+    When a sales rep creates a lead with name "   " and email "ana@acme.com"
+    Then the lead is rejected because "fullName" is invalid
+    And no lead is saved
+
   Scenario Outline: Reject a lead with an invalid email
     When a sales rep creates a lead with name "Ana Popescu" and email "<email>"
     Then the lead is rejected because "email" is invalid
@@ -28,6 +33,19 @@ Feature: Lead management
       |               |
       | not-an-email  |
       | ana@          |
+
+  # The quotes sit in the cells, not in the step: Cucumber trims table cells,
+  # so an unquoted " ana@acme.com" would silently lose its space.
+  Scenario Outline: Reject an email with leading or trailing spaces
+    When a sales rep creates a lead with name "Ana Popescu" and email <email>
+    Then the lead is rejected because "email" is invalid
+    And no lead is saved
+
+    Examples:
+      | email              |
+      | " ana@acme.com"    |
+      | "ana@acme.com "    |
+      | "  ana@acme.com  " |
 
   Scenario: Reject a duplicate email regardless of letter case
     Given a lead exists with email "ana@acme.com"
