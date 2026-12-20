@@ -1,6 +1,6 @@
 ---
 name: bdd-spec
-description: Conventions for this project's Cucumber BDD specs. Use when writing or changing a .feature file, Cucumber step definitions, or acceptance criteria for a new feature in the Mini AI-CRM, and when a BDD test passes or fails unexpectedly.
+description: Conventions for this project's Cucumber BDD specs. Use when turning a user story or acceptance criteria into Gherkin scenarios, proposing a spec in plan mode, writing or changing a .feature file or Cucumber step definitions for the Mini AI-CRM, and when a BDD test passes or fails unexpectedly.
 ---
 
 # BDD specs in Mini AI-CRM
@@ -9,6 +9,21 @@ description: Conventions for this project's Cucumber BDD specs. Use when writing
 - Specs: `src/test/resources/features/<area>/<feature>.feature`
 - Glue: package `com.example.crm.bdd`, one `<Area>Steps` class per area. `RunCucumberTest` already runs every feature; do not add runners.
 - Before adding a step, reuse an existing phrase from the `*Steps` classes if one fits. Actors are phrased as "a sales rep ...".
+
+## From acceptance criteria to scenarios
+The spec is the contract the code is generated from, so a gap in the spec becomes a gap in the code. Derive scenarios systematically, not by intuition:
+
+1. Write the user story (`As a / I want / So that`), then number each business rule as an acceptance criterion (AC1, AC2, ...). One rule per criterion.
+2. Give every criterion at least one scenario, then walk this checklist and add what applies:
+   - **Happy path**: the main success case, plus each optional field left out.
+   - **Invalid input**: one `Scenario Outline` per field, with examples for empty, malformed and boundary values (just inside and just outside a limit).
+   - **Uniqueness**: a duplicate, and a near-duplicate that must still count as one (letter case, surrounding spaces).
+   - **Not found**: acting on something that does not exist.
+   - **State rules**: an allowed table and a forbidden table. Consider every from/to pair, including staying in the same state and leaving a final state.
+   - **Lists and filters**: always include an item that must NOT match, or the filter is never tested.
+3. If a criterion is ambiguous (what happens on a tie, is the field required, who is allowed), do not guess: list it as an open question for the user.
+
+When proposing a spec in plan mode, show: the user story, the numbered criteria, each scenario tagged with the criterion it covers, what is out of scope, and the open questions. The user approves rules, not just Gherkin text.
 
 ## Spec rules
 - No HTTP verbs, URLs, JSON or status codes in `.feature` files. Those belong only in step definitions.
